@@ -1,4 +1,5 @@
 """Transport plus independent audio/video check from a mid-media cut."""
+import faulthandler
 from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,6 +14,7 @@ from warp_transport import count_for,rate_for,label,parse,export_span
 from warp_export_settings import ExportSelection
 from test_warpiflette import run
 
+faulthandler.dump_traceback_later(60)
 app=QApplication([])
 rate=Fraction(30000,1001)
 assert label(1800,rate)=='00:01:00:00'
@@ -73,7 +75,7 @@ with TemporaryDirectory(prefix='warp-transport-') as name:
     assert 1<=tailres['frames']<=2,tailres
     print(f'Partial: exact source frame, {first_flash} frames to flash, audio delta {1000*(tone-float(first_flash/rate)):.1f} ms, quick {fast["duration"]:.3f}s and tail.',flush=True)
 
-    ui=Main();ui.confirm_leave=lambda:True;ui.autosave=lambda:None;ui.autosave=lambda:None;ui.show()
+    ui=Main();ui.confirm_leave=lambda:True;ui.autosave=lambda:None;ui.show()
     try:
         ui.audio.setMuted(True);ui.set_media(src)
         wait(lambda:ui.player.duration()>0 and not ui.image.isNull())
@@ -104,7 +106,9 @@ with TemporaryDirectory(prefix='warp-transport-') as name:
         assert ui.timeline.head>=205
         ui.player.pause();ui.mark_range('all')
         assert (ui.timeline.first,ui.timeline.last)==(0,whole) and ui.p.out_frame is None
-        print('Transport: In/Out keyboard + draggable handles, timecode, stepping, loop playback and reset OK.')
+        print('Transport: In/Out keyboard + draggable handles, timecode, stepping, loop playback and reset OK.',flush=True)
     finally:
         ui.player.stop();ui.player.setSource(QUrl());ui.close();ui.deleteLater()
         app.sendPostedEvents(None,QEvent.Type.DeferredDelete);app.processEvents()
+
+faulthandler.cancel_dump_traceback_later()
