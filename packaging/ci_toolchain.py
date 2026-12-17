@@ -108,7 +108,7 @@ def build_mac_arm(temp, ff, evidence):
     av=sources['ffmpeg']
     build(av,'./configure',f'--prefix={prefix}','--enable-gpl','--disable-autodetect',
           '--disable-shared','--enable-static','--disable-doc','--disable-ffplay','--disable-debug',
-          '--enable-videotoolbox','--enable-audiotoolbox',
+          '--enable-videotoolbox','--enable-audiotoolbox','--enable-zlib',
           '--pkg-config-flags=--static','--enable-libx264','--enable-libx265','--extra-libs=-lc++')
     build(av,'make','-j'+jobs,'ffmpeg','ffprobe')
     for exe in ('ffmpeg','ffprobe'):
