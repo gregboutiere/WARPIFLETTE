@@ -101,8 +101,16 @@ jobs:
           python3 packaging/ci_pipeline.py review --tag "$RELEASE_TAG" --approved "$RELEASE_REVIEW"
           python3 packaging/ci_pipeline.py verify-release release-files
           cp packaging/redistribution-reviewed.json release-files/WARPIFLETTE-Corresponding-Sources.json
-      - name: Create a draft (never publish automatically)
+      - name: Fill an empty draft or create one (never publish)
         run: |
-          gh release create --verify-tag --draft --title "WARPIFLETTE $RELEASE_TAG" \
-            --notes-file packaging/RELEASE-NOTES.md \
-            "$RELEASE_TAG" release-files/WARPIFLETTE-* release-files/SHA256SUMS.txt
+          assets=(release-files/WARPIFLETTE-* release-files/SHA256SUMS.txt)
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft,assets); then
+            if ! jq -e '.isDraft and (.assets | length == 0)' <<<"$draft" >/dev/null; then
+              echo 'Refusing to change a public release or overwrite existing assets.'
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" "${assets[@]}"
+          else
+            gh release create --verify-tag --draft --title "WARPIFLETTE $RELEASE_TAG" \
+              --notes-file packaging/RELEASE-NOTES.md "$RELEASE_TAG" "${assets[@]}"
+          fi

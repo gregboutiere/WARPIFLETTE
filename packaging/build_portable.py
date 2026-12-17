@@ -153,7 +153,9 @@ def main():
     if MAC:
         required_arch = 'arm64' if ARCH == 'arm64' else 'x86_64'
         for exe in (ffmpeg, ffprobe):
-            run('/usr/bin/lipo','-verify_arch',required_arch,exe)
+            archs=run('/usr/bin/lipo','-archs',exe,capture_output=True,text=True).stdout.split()
+            if required_arch not in archs:
+                raise SystemExit(f'Architecture native absente : {exe.name}')
             # Do not silently package Homebrew-linked executables that only run on this Mac.
             deps=run('/usr/bin/otool','-L',exe,capture_output=True,text=True).stdout
             for line in deps.splitlines():

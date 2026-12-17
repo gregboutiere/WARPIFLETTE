@@ -59,7 +59,7 @@ def main():
                      patch.object(QInputDialog,'getItem',return_value=('Remplir',True)):
                     ui.p.width,ui.p.height=160,100 # Force the ratio adaptation dialog.
                     ui.import_video()
-                assert ui.p.media==str(files[1]) and ui.p.mode=='Remplir'
+                assert Path(ui.p.media).resolve()==files[1].resolve() and ui.p.mode=='Remplir'
                 assert all(ui.geometry_state()[k]==previous[k] for k in ('quad','mesh_n','mesh_points','masks'))
                 assert (ui.p.width,ui.p.height)==(160,100) and ui.p.export_pick==settings
                 assert ui.still_format() and ui.timeline.total==1 and not ui.play.isEnabled()
@@ -67,7 +67,7 @@ def main():
                 ui.autosave()
                 assert Project.load(ui.recovery_path)==ui.p
                 with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Cancel):
-                    assert ui.new() is False and ui.p.media==str(files[1])
+                    assert ui.new() is False and Path(ui.p.media).resolve()==files[1].resolve()
                 with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Save), \
                      patch.object(QFileDialog,'getSaveFileName',return_value=(str(revision),'')):
                     assert ui.confirm_leave() and not ui.project_dirty()
@@ -76,12 +76,12 @@ def main():
                 relocated=folder/'image relocalisee.jpg';files[1].rename(relocated)
                 with patch.object(QFileDialog,'getOpenFileName',return_value=(str(relocated),'')):
                     assert ui._load_project(revision)
-                assert ui.p.media==str(relocated) and ui.project_dirty()
+                assert Path(ui.p.media).resolve()==relocated.resolve() and ui.project_dirty()
                 assert ui.p.quad==p.quad and ui.p.masks==p.masks
                 # Recover without taking ownership of the original project path.
                 ui.autosave()
                 assert ui._load_project(ui.recovery_path,recovery=True)
-                assert ui.current_project is None and ui.p.media==str(relocated)
+                assert ui.current_project is None and Path(ui.p.media).resolve()==relocated.resolve()
             finally:
                 ui._mark_clean()
                 ui.close()

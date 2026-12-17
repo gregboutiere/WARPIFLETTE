@@ -52,7 +52,9 @@ def check(dest,target,suffix):
     for exe in (f,q):
         exe.chmod(0o755)
         if target.startswith('macos'):
-            output('/usr/bin/lipo','-verify_arch','arm64' if target.endswith('arm64') else 'x86_64',str(exe))
+            expected_arch='arm64' if target.endswith('arm64') else 'x86_64'
+            if expected_arch not in output('/usr/bin/lipo','-archs',str(exe)).split():
+                raise ValueError(f'Architecture native absente : {exe.name}')
             for line in output('/usr/bin/otool','-L',str(exe)).splitlines():
                 if line[:1].isspace() and not line.strip().startswith(('/usr/lib/','/System/Library/')):
                     raise ValueError(f'Bibliothèque non système : {line.strip()}')
