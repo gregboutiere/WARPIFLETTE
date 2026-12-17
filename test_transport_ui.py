@@ -43,7 +43,8 @@ try:
     QTest.mouseMove(u.preview,pos+QPoint(36,12));QTest.mouseRelease(u.preview,Qt.MouseButton.LeftButton,pos=pos+QPoint(36,12))
     QTest.keyRelease(u.preview,Qt.Key.Key_Space)
     assert called==[1] and u.p.quad==q
-    for width,expected in [(1320,True),(815,False)]:
+    # Target a genuinely narrow width on all platform fonts, not the Windows breakpoint.
+    for width,expected in [(1320,True),(730,False)]:
         u.resize(width,720)
         for i in range(3):app.processEvents()
         assert b.wide==expected,(u.width(),b.width(),b.wide)
