@@ -26,8 +26,20 @@ def main():
         files=[source]
         for ext in ('jpg','tiff','bmp','webp'):
             still=folder/f'image.{ext}'
-            subprocess.run([ff('ffmpeg'),'-hide_banner','-v','error','-i',str(source),
-                            '-frames:v','1','-threads','2',str(still)],check=True)
+            if ext == 'webp':
+                # WebP is an input format, not a required FFmpeg export encoder.
+                # Make an independent file that exercises Qt/FFmpeg WebP decoding.
+                import cv2
+                import numpy as np
+                rgb = np.zeros((72, 120, 3), dtype=np.uint8)
+                rgb[:, :, 2] = 255  # OpenCV stores color as BGR.
+                ok, fixture = cv2.imencode('.webp', rgb, [cv2.IMWRITE_WEBP_QUALITY, 101])
+                assert ok
+                still.write_bytes(fixture.tobytes())
+                assert still.read_bytes()[:4] == b'RIFF' and still.read_bytes()[8:12] == b'WEBP'
+            else:
+                subprocess.run([ff('ffmpeg'),'-hide_banner','-v','error','-i',str(source),
+                                '-frames:v','1','-threads','2',str(still)],check=True)
             files.append(still)
         hashes={f:digest(f) for f in files}
         p=Project(media=str(source),width=160,height=96,
