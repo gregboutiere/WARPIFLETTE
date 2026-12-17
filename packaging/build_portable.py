@@ -190,7 +190,12 @@ def main():
             if WINDOWS and p.is_file() and p.suffix.lower() == '.dll':
                 shutil.copy2(p, stage / 'bin' / p.name)
         (stage / 'licenses').mkdir()
-        shutil.copy2(resolved(args.ffmpeg_license), stage / 'licenses' / 'FFmpeg.txt')
+        ff_license = resolved(args.ffmpeg_license)
+        shutil.copy2(ff_license, stage / 'licenses' / 'FFmpeg.txt')
+        for component in ('x264-COPYING.txt','x265-COPYING.txt'):
+            notice = ff_license.parent / component
+            if notice.is_file():
+                shutil.copy2(notice, stage / 'licenses' / component)
         shutil.copy2(PROJECT / 'packaging' / 'README.md', stage / 'PORTABLE.md')
         demo = app / 'demo'
         demo.mkdir()
