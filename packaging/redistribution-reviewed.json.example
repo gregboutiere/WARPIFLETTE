@@ -1,0 +1,10 @@
+{
+  "tag": "v1.0.0",
+  "reviewed_by": "",
+  "corresponding_sources": {
+    "windows-x64": "",
+    "linux-x64": "",
+    "macos-x64": "",
+    "macos-arm64": ""
+  }
+}

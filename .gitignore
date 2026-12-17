@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+reprise.warpiflette
+.warp-*.mp4
+bin/
+.deps/
+backups/
+
+# Distribution and local files
+/dist/
+/ci-out*/
+/.ci-toolchain/
+/.ci-wheels/
+/.ci-local*/
+/demo/
+*.warpiflette
+/PROMPT*.txt
