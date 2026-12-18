@@ -1,6 +1,6 @@
 """Provision pinned native CI dependencies. Never publishes artifacts."""
 import argparse, hashlib, json, os, platform, re, shutil, subprocess, sys
-import tarfile, tempfile, urllib.request, zipfile
+import tarfile, tempfile, time, urllib.error, urllib.request, zipfile
 from pathlib import Path
 
 GH = 'https://github.com/'
@@ -18,12 +18,29 @@ RUNTIMES = {
 TARGETS = {*PACKS,"macos-x64","macos-arm64"}
 def download(asset, dest, digest, entries):
     url = asset if asset.startswith('https://') else GH + asset
-    hashed=hashlib.sha256()
-    with urllib.request.urlopen(url,timeout=60) as response, dest.open('xb') as f:
-        for chunk in iter(lambda:response.read(1<<20),b''):
-            hashed.update(chunk); f.write(chunk)
-    if hashed.hexdigest()!=digest:raise ValueError(f'SHA-256 incorrect : {url}')
-    entries.append({'url':url,'sha256':digest})
+    partial = dest.with_name(dest.name + '.partial')
+    for attempt in range(4):
+        print(f'Downloading {url} (attempt {attempt + 1}/4)', flush=True)
+        hashed = hashlib.sha256()
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response, partial.open('xb') as f:
+                for chunk in iter(lambda: response.read(1 << 20), b''):
+                    hashed.update(chunk)
+                    f.write(chunk)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            partial.unlink(missing_ok=True)
+            if isinstance(error, urllib.error.HTTPError) and error.code not in {408, 429, 500, 502, 503, 504}:
+                raise
+            if attempt == 3:
+                raise
+            time.sleep(3 * (attempt + 1))
+            continue
+        if hashed.hexdigest() != digest:
+            partial.unlink()
+            raise ValueError(f'SHA-256 incorrect : {url}')
+        partial.replace(dest)
+        entries.append({'url': url, 'sha256': digest})
+        return
 
 def unpack_ff(source,dest,suffix):
     opener=zipfile.ZipFile if source.suffix=='.zip' else tarfile.open

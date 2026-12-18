@@ -156,6 +156,15 @@ def build(target, toolchain, site, out):
                 'toolchain':json.loads(provenance.read_text(encoding='utf-8')) if provenance.is_file()
                            else {'note':'See packaging/CI-DEPENDENCIES.md; review exact dependencies before distribution.'},
                 'macos_signature':'not Developer ID signed / not notarized' if target.startswith('macos-') else None}
+        audit = out / 'audit'
+        audit.mkdir(exist_ok=False)
+        inventory = json.loads((root / 'licenses' / 'bundled-wheels.json').read_text(encoding='utf-8'))
+        (audit / f'{target}-wheel-inventory.json').write_text(
+            json.dumps(inventory, indent=2, ensure_ascii=False), encoding='utf-8'
+        )
+        (audit / f'{target}-build-provenance.json').write_text(
+            json.dumps(report, indent=2, ensure_ascii=False), encoding='utf-8'
+        )
         artifact.with_name(artifact.name+'.provenance.json').write_text(
             json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     print(f'Verified: {artifact}',flush=True)

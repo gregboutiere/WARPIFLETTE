@@ -68,6 +68,14 @@ jobs:
           python -m pip install --disable-pip-version-check --only-binary=:all: --target .ci-wheels -r requirements.txt
       - name: Test, build and verify extracted distribution
         run: python packaging/ci_pipeline.py build "${{ matrix.target }}" --toolchain .ci-toolchain --site .ci-wheels --output ci-out
+      - name: Retain text-only audit evidence (no binaries)
+        if: success() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: warpiflette-audit-${{ matrix.target }}
+          path: ci-out/audit/*.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Validate distribution review on version tags
         if: github.ref_type == 'tag'
         env:
