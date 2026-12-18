@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build a relocatable WARPIFLETTE kit from native, explicitly supplied tools."""
 import argparse
+import csv
+import json
 from importlib import metadata
 import os
 from pathlib import Path
@@ -72,10 +74,35 @@ def package_versions():
             out[version_key(name.strip())] = version.strip()
     return out
 
+# No Qt WebEngine/Charts/Graphs/PDF or QML UI ships in WARPIFLETTE.
+# Keep the multimedia backend, platform plugins and their shared dependencies.
+UNUSED_QT = re.compile(
+    r"qt(?:6)?(?:webengine|webchannel|websockets|webview|charts|graphs|pdf|"
+    r"quick3d|quicktimeline|datavisualization|location|positioning|scxml|"
+    r"remoteobjects|serialbus|serialport|bluetooth|nfc|sensors|texttospeech|"
+    r"httpserver|grpc|protobuf|spatialaudio)"
+    r"|webengineprocess|qtwebengine|qtpdf|qpdfplugin|qpdf(?:\.so|\.dll)",
+    re.I,
+)
+
+
+def copy_qt_file(path):
+    parts = path.parts
+    if parts[0].casefold() != "pyside6":
+        return True
+    lower = {part.lower() for part in parts[1:]}
+    if lower & {"qml", "typesystems", "include", "metatypes", "examples", "glue"}:
+        return False
+    if any(UNUSED_QT.search(part) for part in parts[1:]):
+        return False
+    return True
+
+
 def copy_packages(dest, sites):
     search = tuple(str(resolved(p)) for p in sites) if sites else tuple(sys.path)
     all_dists = list(metadata.distributions(path=search))
     pins = package_versions()
+    inventory = {}
     for name in PACKAGES:
         key = version_key(name)
         version = pins[PAIRS.get(key, key)]
@@ -83,8 +110,18 @@ def copy_packages(dest, sites):
                   version_key(d.metadata['Name']) == key and d.version == version), None)
         if not d or not d.files:
             raise SystemExit(f'Dépendance exacte introuvable : {name}=={version}.')
+        retained = set()
+        skipped = 0
+        records = []
         for f in d.files:
+            if key.startswith("pyside6") and not copy_qt_file(f):
+                skipped += 1
+                continue
             if '..' in f.parts or '__pycache__' in f.parts or f.suffix == '.pyc':
+                continue
+            retained.add(f.as_posix())
+            if f.name == "RECORD" and f.parts[0].endswith(".dist-info"):
+                records.append(f)
                 continue
             p = Path(d.locate_file(f))
             if not p.is_file():
@@ -96,7 +133,23 @@ def copy_packages(dest, sites):
                     raise SystemExit(f'Dépendances en conflit : {f}')
             else:
                 shutil.copy2(p, dst)
-        print(f'{name}=={version}', flush=True)
+        for f in records:
+            original = Path(d.locate_file(f))
+            with original.open(encoding="utf-8", newline="") as source:
+                rows = [row for row in csv.reader(source) if row and row[0] in retained]
+            dst = dest / f
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with dst.open("w", encoding="utf-8", newline="") as file:
+                csv.writer(file).writerows(rows)
+        inventory[name] = {
+            "version": version,
+            "excluded_unused_files": skipped,
+            "native_components": sorted(x for x in retained if re.search(
+                r"\\.(?:dll|dylib|pyd|so(?:\\.\\d+)*)$|\\.framework/", x, re.I
+            )),
+        }
+        print(f'{name}=={version}; excluded unused files: {skipped}', flush=True)
+    return inventory
 
 def copy_runtime(root, dest):
     if WINDOWS:
@@ -173,7 +226,7 @@ def main():
         python = copy_runtime(resolved(args.runtime), stage / 'python')
         # Check that the copied interpreter matches the build interpreter/wheel ABI.
         run(python, '-I', '-B', '-c', f'import sys; assert sys.version_info[:2]=={sys.version_info[:2]!r}')
-        copy_packages(stage / 'packages', args.site)
+        inventory = copy_packages(stage / 'packages', args.site)
         app = stage / 'app'
         app.mkdir()
         source_files = list(PROJECT.glob('warp*.py'))
@@ -190,6 +243,16 @@ def main():
             if WINDOWS and p.is_file() and p.suffix.lower() == '.dll':
                 shutil.copy2(p, stage / 'bin' / p.name)
         (stage / 'licenses').mkdir()
+        (stage / 'licenses' / 'bundled-wheels.json').write_text(
+            json.dumps(inventory, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8'
+        )
+        if (PROJECT / 'LICENSE').is_file():
+            shutil.copy2(PROJECT / 'LICENSE', stage / 'LICENSE')
+        for name in ('warpiflette.svg', 'mapping.png', 'export.png'):
+            image = PROJECT / 'readme-media' / name
+            if image.is_file():
+                (stage / 'readme-media').mkdir(exist_ok=True)
+                shutil.copy2(image, stage / 'readme-media' / name)
         ff_license = resolved(args.ffmpeg_license)
         shutil.copy2(ff_license, stage / 'licenses' / 'FFmpeg.txt')
         for component in ('x264-COPYING.txt','x265-COPYING.txt'):
