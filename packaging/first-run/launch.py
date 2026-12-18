@@ -1,5 +1,6 @@
 from pathlib import Path
 import os, shutil, subprocess as sp, sys, tempfile
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ci_toolchain import BUILD, PACKS, download, unpack_ff
 
 root = Path(__file__).resolve().parent

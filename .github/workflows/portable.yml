@@ -2,7 +2,7 @@ name: WARPIFLETTE portable
 on:
   pull_request:
   push:
-    branches: ['**']
+    branches: ['**', '!portable-win-linux-v1']
     tags: ['v[0-9]*']
   workflow_dispatch:
 
