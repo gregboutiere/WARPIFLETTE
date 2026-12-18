@@ -80,8 +80,10 @@ UNUSED_QT = re.compile(
     r"qt(?:6)?(?:webengine|webchannel|websockets|webview|charts|graphs|pdf|"
     r"quick3d|quicktimeline|datavisualization|location|positioning|scxml|"
     r"remoteobjects|serialbus|serialport|bluetooth|nfc|sensors|texttospeech|"
-    r"httpserver|grpc|protobuf|spatialaudio)"
-    r"|webengineprocess|qtwebengine|qtpdf|qpdfplugin|qpdf(?:\.so|\.dll)",
+    r"httpserver|grpc|protobuf|spatialaudio|virtualkeyboard|3d|networkauth|statemachine|"
+    r"designer|help|uitools|labs|quickcontrols|quickdialogs|quicklayouts|quickparticles|"
+    r"quickshapes|quicktemplates|quicktest|quickvectorimage|multimediaquick|multimediawidgets)"
+    r"|webengineprocess|qtwebengine|qtpdf|qpdfplugin|qpdf(?:\.so|\.dll)|virtualkeyboard",
     re.I,
 )
 
