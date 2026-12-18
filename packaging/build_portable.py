@@ -145,7 +145,7 @@ def copy_packages(dest, sites):
             "version": version,
             "excluded_unused_files": skipped,
             "native_components": sorted(x for x in retained if re.search(
-                r"\\.(?:dll|dylib|pyd|so(?:\\.\\d+)*)$|\\.framework/", x, re.I
+                r"\.(?:dll|dylib|pyd|so(?:\.\d+)*)$|\.framework/", x, re.I
             )),
         }
         print(f'{name}=={version}; excluded unused files: {skipped}', flush=True)
@@ -244,7 +244,7 @@ def main():
                 shutil.copy2(p, stage / 'bin' / p.name)
         (stage / 'licenses').mkdir()
         (stage / 'licenses' / 'bundled-wheels.json').write_text(
-            json.dumps(inventory, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8'
+            json.dumps(inventory, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
         )
         if (PROJECT / 'LICENSE').is_file():
             shutil.copy2(PROJECT / 'LICENSE', stage / 'LICENSE')
