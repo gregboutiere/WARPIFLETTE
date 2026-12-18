@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+[ "$(uname -m)" = x86_64 ] || { echo "WARPIFLETTE requires x86_64 Linux."; exit 1; }
+cd -- "$(dirname -- "$0")"
+mkdir -p .runtime
+if [ ! -x .runtime/python/bin/python3 ]; then
+  echo "First run: downloading the pinned Python runtime."
+  f=$(mktemp .runtime/python.XXXXXX)
+  trap 'rm -f -- "$f"' EXIT
+  curl -fL --retry 3 'https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz' -o "$f"
+  printf '%s  %s\n' '482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad' "$f" | sha256sum -c -
+  tar -xzf "$f" -C .runtime
+fi
+exec .runtime/python/bin/python3 -I -B "$PWD/launch.py" "$@"

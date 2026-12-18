@@ -1,0 +1,9 @@
+WARPIFLETTE portable x64
+
+Extract the full archive into a writable folder. Windows: Lancer WARPIFLETTE.cmd.
+Linux: ./lancer-warpiflette (run from a terminal; needs curl and standard tar).
+The first launch needs Internet access to download pinned Python, Qt, OpenCV,
+NumPy and FFmpeg directly from their distributors. No system installation or
+administrator access. The downloads stay in .runtime next to the app.
+Keep that folder to use it offline and when moving the portable app.
+If first-time setup is interrupted, close the launcher, rename .runtime and retry.
