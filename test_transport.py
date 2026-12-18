@@ -8,6 +8,7 @@ from array import array
 from PySide6.QtCore import QPoint,Qt,QUrl, QEvent
 from PySide6.QtWidgets import QApplication
 from PySide6.QtTest import QTest
+from PySide6.QtMultimedia import QMediaPlayer
 from warpiflette import Main
 from warp_core import Project,export,probe,media_info
 from warp_transport import count_for,rate_for,label,parse,export_span
@@ -79,7 +80,9 @@ with TemporaryDirectory(prefix='warp-transport-') as name:
     try:
         ui.audio.setMuted(True);ui.set_media(src)
         wait(lambda:ui.player.duration()>0 and not ui.image.isNull())
-        ui.player.pause();ui.seek_frame(205)
+        ui.player.pause()
+        wait(lambda:ui.player.playbackState()==QMediaPlayer.PlaybackState.PausedState and ui.player.isSeekable())
+        ui.seek_frame(205)
         wait(lambda:95 <= ui.image.pixelColor(160,90).red() <= 175)
         ui.preview.setFocus();QTest.keyClick(ui.preview,Qt.Key.Key_I)
         assert ui.timeline.first==205

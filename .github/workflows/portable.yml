@@ -61,6 +61,11 @@ jobs:
           pactl load-module module-null-sink sink_name=warpiflette_ci
           pactl set-default-sink warpiflette_ci
           pactl info
+      - name: Install assembler for Intel FFmpeg (build only)
+        if: matrix.target == 'macos-x64'
+        run: |
+          command -v nasm || brew install nasm
+          nasm -v
       - name: Resolve native toolchain
         run: python packaging/ci_toolchain.py --target "${{ matrix.target }}" --output .ci-toolchain
       - name: Install pinned application wheels

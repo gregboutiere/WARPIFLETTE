@@ -5,7 +5,7 @@ from fractions import Fraction
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
-from PySide6.QtCore import Qt, QPointF, QRectF, QUrl, Signal, QObject, QTimer, QEvent
+from PySide6.QtCore import Qt, QPointF, QRectF, QUrl, Signal, QObject, QTimer, QEvent, Slot
 from PySide6.QtGui import QImage, QPainter, QColor, QPen, QShortcut, QKeySequence, QCursor, QTransform
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput, QVideoSink, QVideoFrame
 from PySide6.QtWidgets import (QApplication,QWidget,QMainWindow,QVBoxLayout,QHBoxLayout,QFormLayout,
@@ -393,7 +393,9 @@ class Main(QMainWindow,ProjectIO,ShowControls,PrecisionControls,AdvancedControls
         self.player=QMediaPlayer(self);self.audio=QAudioOutput(self);self.audio.setVolume(.6)
         self.player.setAudioOutput(self.audio)
         self.sink=QVideoSink(self);self.player.setVideoSink(self.sink)
-        self.sink.videoFrameChanged.connect(self.frame); self.player.setLoops(QMediaPlayer.Loops.Infinite)
+        # Never call Python rendering directly from a decoder callback during a seek.
+        self.sink.videoFrameChanged.connect(self.frame, Qt.ConnectionType.QueuedConnection)
+        self.player.setLoops(QMediaPlayer.Loops.Infinite)
         self.player.errorOccurred.connect(lambda _,s:self.statusBar().showMessage('Aperçu : '+s))
         self.player.positionChanged.connect(self.position)
         self.player.mediaStatusChanged.connect(self.loop_media_status)
@@ -667,6 +669,7 @@ class Main(QMainWindow,ProjectIO,ShowControls,PrecisionControls,AdvancedControls
         self.output.showFullScreen()
         if len(screens)==1:self.output.activateWindow();self.output.setFocus()
         self.statusBar().showMessage('Échap dans la projection pour la fermer.',5000)
+    @Slot(QVideoFrame)
     def frame(self,frame):
         if frame.isValid() and self.info and not self.info.get('still'):
             self.queued_frame=QVideoFrame(frame)
