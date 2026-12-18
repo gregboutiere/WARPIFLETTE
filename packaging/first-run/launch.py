@@ -36,6 +36,7 @@ sys.path[:0] = [str(root / "app"), str(cache / "packages")]
 if len(sys.argv) > 2 and sys.argv[1] == "--test-script":
     import runpy
     script = sys.argv[2]
+    sys.path.append(str(Path(script).resolve().parent))
     sys.argv = sys.argv[2:]
     runpy.run_path(script, run_name="__main__")
 else:
