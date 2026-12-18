@@ -29,20 +29,19 @@ WARPIFLETTE is a desktop projection-mapping tool for exhibitions, installations,
 
 ## Downloads
 
-**[Open the GitHub Releases page](https://github.com/gregboutiere/WARPIFLETTE/releases).** The first public release is pending. The table lists the planned packages, not downloadable builds. When a release is published, use its `SHA256SUMS.txt` to verify your archive. The portable packages include Python and FFmpeg.
+| Platform | Portable archive | Launch after extracting |
+| --- | --- | --- |
+| Windows x64 | [WARPIFLETTE-Windows-x64.zip](https://github.com/gregboutiere/WARPIFLETTE/releases/download/v1.0.0/WARPIFLETTE-Windows-x64.zip) | Double-click **Lancer WARPIFLETTE.cmd**. |
+| Linux x64 | [WARPIFLETTE-Linux-x64.tar.gz](https://github.com/gregboutiere/WARPIFLETTE/releases/download/v1.0.0/WARPIFLETTE-Linux-x64.tar.gz) | Run `./lancer-warpiflette` in a terminal. |
+| macOS | Not yet released | |
+
+[Release notes](https://github.com/gregboutiere/WARPIFLETTE/releases/tag/v1.0.0) · [SHA256SUMS.txt](https://github.com/gregboutiere/WARPIFLETTE/releases/download/v1.0.0/SHA256SUMS.txt)
 
 ## Install
 
-Extract the full archive into a writable folder before launching. Do not run the app from inside the archive.
+Extract the full archive into a writable folder. No administrator rights, system installation or preinstalled Python are required. The first launch needs Internet access to download pinned components directly from their publishers. Keep the `.runtime` folder for offline use and if you move the app. The Linux launcher uses `curl` and standard archive tools; the release is a tar.gz, not an AppImage.
 
-| Platform | Planned download | Launch from the extracted folder |
-| --- | --- | --- |
-| Windows 10/11 x64 | `WARPIFLETTE-Windows-x64.zip` | Double-click **Lancer WARPIFLETTE.cmd**. |
-| Linux x64; Fedora GNOME or Sway is the target | `WARPIFLETTE-Linux-x64.tar.gz` | Run `./lancer-warpiflette` in a terminal. Give it a Wayland session for a native Fedora test. |
-| macOS Intel | `WARPIFLETTE-macOS-Intel.zip` | Use the Intel archive, then **Lancer WARPIFLETTE.command**. |
-| macOS Apple Silicon | `WARPIFLETTE-macOS-AppleSilicon.zip` | Use the Apple Silicon archive, then **Lancer WARPIFLETTE.command**. |
-
-Windows, Linux and both Mac architectures have passed automated build and export checks. Windows 11 x64 and Debian 13 x64 have also passed local portable tests. Windows 10, Fedora GNOME/Sway and Mac desktop operation still need hands-on validation. macOS packages are not Developer ID signed or notarized; Gatekeeper may block them. Use a properly signed and notarized release for general distribution. For development builds, see [packaging/README.md](packaging/README.md).
+The published archives were tested after extraction on Windows and Linux CI. Windows 10, Fedora GNOME/Sway and physical projector and BrightSign playback are not certified by these tests. For developer builds, see [packaging/README.md](packaging/README.md).
 
 ## BrightSign export profiles
 
