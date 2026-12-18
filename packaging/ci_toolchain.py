@@ -5,21 +5,17 @@ from pathlib import Path
 
 GH = 'https://github.com/'
 BUILD = 'FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-17-12-44/'
-MAC = 'eugeneware/ffmpeg-static/releases/download/b6.1.1/'
 PY = 'astral-sh/python-build-standalone/releases/download/20261215/'
 PACKS = {
  'windows-x64': ('win64','zip','0b4070f14d7ab1dc6a04882208493f9b80f7fe8a19cdeca04a70cb3e67c90fed'),
  'linux-x64': ('linux64','tar.xz','4842a9286275fd94dd60f54283968bbd335fecf2bff7ce2d87dcd5dde4d8ce7d'),
-}
-MAC_FILES = {
- 'macos-x64': ('x64','ebdddc936f61e14049a2d4b549a412b8a40deeff6540e58a9f2a2da9e6b18894','fa3add0ce901f7241abe0dfc0155d958fc834aca3f8ce61f87cc712ae669c1e0','2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af'),
 }
 RUNTIMES = {
  'linux-x64': ('x86_64-unknown-linux-gnu','482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad'),
  'macos-x64': ('x86_64-apple-darwin','c6383b7e07bfda82bde259e716b1a66b57e794601bc883c4a60a14d5685fa995'),
  'macos-arm64': ('aarch64-apple-darwin','608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255'),
 }
-TARGETS = {*PACKS,*MAC_FILES,"macos-arm64"}
+TARGETS = {*PACKS,"macos-x64","macos-arm64"}
 def download(asset, dest, digest, entries):
     url = asset if asset.startswith('https://') else GH + asset
     hashed=hashlib.sha256()
@@ -66,17 +62,18 @@ def check(dest,target,suffix):
             raise ValueError(f'Encodeur manquant : {encoder}')
     return [output(str(exe),'-version') for exe in (f,q)]
 
-ARM_SOURCES = {
+MAC_SOURCES = {
     'ffmpeg': ('https://ffmpeg.org/releases/ffmpeg-8.0.1.tar.xz','05ee0b03119b45c0bdb4df654b96802e909e0a752f72e4fe3794f487229e5a41'),
     'x264': ('https://codeload.github.com/mirror/x264/tar.gz/c24e06c2e184345ceb33eb20a15d1024d9fd3497','090d730e867fc63631782a1287974635d1237d0fa7c6fd1d09fd543620a56689'),
     'x265': ('https://codeload.github.com/Multicorewareinc/x265/tar.gz/03b580390cc9dd42cdf98bde0d29bd2022087e8c','6934d4698876881d09ba47ff7b94e4e9bdb0afed46f9d368e55c12045db4f350'),
 }
-def build_mac_arm(temp, ff, evidence):
+def build_mac(temp, ff, evidence, target):
+    architecture = {'macos-arm64': 'arm64', 'macos-x64': 'x86_64'}[target]
     for tool in ('cmake','pkg-config','make','clang','clang++'):
         if not shutil.which(tool):
-            raise RuntimeError(f'Outil de compilation ARM64 absent : {tool}')
+            raise RuntimeError(f'Outil de compilation macOS absent : {tool}')
     sources={}
-    for name,(url, sha) in ARM_SOURCES.items():
+    for name,(url, sha) in MAC_SOURCES.items():
         dest=temp/name
         dest.mkdir()
         archive=temp/(name+'.tar')
@@ -100,7 +97,7 @@ def build_mac_arm(temp, ff, evidence):
     hx=sources['x265']
     build(hx,'cmake','-S','source','-B','warp-build','-DCMAKE_BUILD_TYPE=Release',
           f'-DCMAKE_INSTALL_PREFIX={prefix}','-DCMAKE_INSTALL_LIBDIR=lib',
-          '-DCMAKE_OSX_ARCHITECTURES=arm64','-DCMAKE_POSITION_INDEPENDENT_CODE=ON',
+          f'-DCMAKE_OSX_ARCHITECTURES={architecture}','-DCMAKE_POSITION_INDEPENDENT_CODE=ON',
           '-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
           '-DENABLE_SHARED=OFF','-DENABLE_CLI=OFF','-DENABLE_ASSEMBLY=OFF')
     build(hx,'cmake','--build','warp-build','--parallel',jobs)
@@ -116,8 +113,8 @@ def build_mac_arm(temp, ff, evidence):
     shutil.copy2(av/'COPYING.GPLv2',ff/'LICENSE.txt')
     for lib in ('x264','x265'):
         shutil.copy2(sources[lib]/'COPYING',ff/f'{lib}-COPYING.txt')
-    evidence.append({'build_recipe':'packaging/ci_toolchain.py:build_mac_arm',
-                     'macos_deployment_target':'13.0','static_codecs':['libx264','libx265']})
+    evidence.append({'build_recipe':'packaging/ci_toolchain.py:build_mac',
+                     'macos_deployment_target':'13.0','architecture':architecture,'static_codecs':['libx264','libx265']})
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -141,15 +138,8 @@ def main():
             archive=t/name
             download(BUILD+name,archive,sha,evidence)
             unpack_ff(archive,ff,suffix)
-        elif a.target == 'macos-arm64':
-            build_mac_arm(t,ff,evidence)
         else:
-            platform_id, fsha,qsha,lsha=MAC_FILES[a.target]
-            for upstream,target,sha in [('ffmpeg-',ff/'bin/ffmpeg',fsha),
-                                        ('ffprobe-',ff/'bin/ffprobe',qsha),
-                                        ('',ff/'LICENSE.txt',lsha)]:
-                download(MAC+upstream+'darwin-'+platform_id+('.LICENSE' if not upstream else ''),
-                         target,sha,evidence)
+            build_mac(t,ff,evidence,a.target)
         versions=check(ff,a.target,suffix)
         if a.target in RUNTIMES:
             triple,sha=RUNTIMES[a.target]
